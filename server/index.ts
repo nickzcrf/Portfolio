@@ -40,10 +40,10 @@ const clean = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().sli
 const oneLine = (v: string) => v.replace(/[\r\n]+/g, ' ')
 
 app.post('/api/contact', async (req, res) => {
-  const { name, email, message, website } = req.body ?? {}
+  const { name, email, message, website, _gotcha } = req.body ?? {}
 
   // campo isca preenchido = robô; responde como sucesso e descarta
-  if (clean(website, 100)) return res.json({ ok: true })
+  if (clean(_gotcha, 100) || clean(website, 100)) return res.json({ ok: true })
 
   if (limited(req.ip ?? 'ip')) return res.status(429).json({ ok: false, error: 'Muitas mensagens. Tente mais tarde.' })
 

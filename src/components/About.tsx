@@ -1,10 +1,11 @@
-import type { SiteContent } from '../types'
+import { useI18n } from '../i18n'
 import { Ph } from './Ph'
 import { Section } from './Section'
 
-export function About({ c }: { c: SiteContent }) {
+export function About() {
+  const { c, label } = useI18n()
   return (
-    <Section id="sobre" title="Sobre">
+    <Section id="sobre" title={label('sobre')}>
       <div className="grid gap-10 lg:grid-cols-[minmax(0,.9fr)_minmax(0,1.3fr)] lg:gap-16">
         <p className="max-w-[20ch] self-start font-display text-[clamp(1.7rem,3.6vw,2.8rem)] font-medium leading-[1.12] tracking-[-0.02em] [font-stretch:85%] [text-wrap:balance] lg:sticky lg:top-12">
           <Ph>{c.about.statement}</Ph>

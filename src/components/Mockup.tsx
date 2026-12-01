@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useI18n } from '../i18n'
 import type { MockKind } from '../types'
 
 /** Ilustrações abstratas de interface, usadas até você adicionar capturas reais. */
@@ -105,9 +106,10 @@ const SETS: Record<MockKind, (() => ReactNode)[]> = { dashboard: DASHBOARD, mobi
 export const mockViewCount = (kind: MockKind) => SETS[kind].length
 
 export function Mockup({ kind, view }: { kind: MockKind; view: number }) {
+  const { t } = useI18n()
   const set = SETS[kind]
   return (
-    <svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Ilustração abstrata de interface" className="h-full w-full">
+    <svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label={t.mockAria} className="h-full w-full">
       {set[view % set.length]()}
     </svg>
   )

@@ -1,10 +1,12 @@
+import { useI18n } from '../i18n'
 import { ICONS } from '../lib/icons'
-import type { StackGroup } from '../types'
 import { Section } from './Section'
 
-export function Stack({ groups, note }: { groups: StackGroup[]; note: string }) {
+export function Stack() {
+  const { c, label } = useI18n()
+  const groups = c.stack
   return (
-    <Section id="stack" title="Stack">
+    <Section id="stack" title={label('stack')}>
       <div className="flex flex-col">
         {groups.map((g, i) => {
           const Icon = ICONS[g.icon]
@@ -30,7 +32,7 @@ export function Stack({ groups, note }: { groups: StackGroup[]; note: string }) 
           )
         })}
       </div>
-      <p className="mt-6 text-[.85rem] text-ink-2">{note}</p>
+      <p className="mt-6 text-[.85rem] text-ink-2">{c.stackNote}</p>
     </Section>
   )
 }

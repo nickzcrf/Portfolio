@@ -1,8 +1,10 @@
 import { Check, Copy } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { useI18n } from '../i18n'
 import { useToast } from './Toast'
 
 export function CopyEmail({ email }: { email: string }) {
+  const { t } = useI18n()
   const toast = useToast()
   const textRef = useRef<HTMLSpanElement>(null)
   const [state, setState] = useState<'idle' | 'done' | 'manual'>('idle')
@@ -25,24 +27,24 @@ export function CopyEmail({ email }: { email: string }) {
     }
     if (ok) {
       setState('done')
-      toast('E-mail copiado')
+      toast(t.emailCopiedToast)
       setTimeout(() => setState('idle'), 2200)
     } else {
       setState('manual')
-      toast('Não consegui copiar. O e-mail está selecionado, use Ctrl+C.')
+      toast(t.copyFailToast)
     }
   }
 
   return (
     <div className="mb-8 flex flex-wrap items-center gap-3">
-      <span ref={textRef} className="break-words font-display text-[clamp(1.15rem,2.4vw,1.6rem)] font-medium leading-tight [font-stretch:90%]">{email}</span>
+      <span ref={textRef} className="break-all font-display text-[clamp(1.05rem,2.4vw,1.6rem)] font-medium leading-tight [font-stretch:90%]">{email}</span>
       <button
         type="button"
         onClick={copy}
         className={`btn btn-sm ${state === 'done' ? 'border-ok bg-ok text-bg' : 'btn-ghost'}`}
       >
         {state === 'done' ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
-        <span>{state === 'done' ? 'Copiado' : state === 'manual' ? 'Selecione e copie' : 'Copiar e-mail'}</span>
+        <span>{state === 'done' ? t.copied : state === 'manual' ? t.selectAndCopy : t.copyEmail}</span>
       </button>
     </div>
   )

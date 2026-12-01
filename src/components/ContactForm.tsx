@@ -1,28 +1,23 @@
 import { ArrowUpRight } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
+import { useI18n } from '../i18n'
 
 type Field = 'name' | 'email' | 'message'
 type Values = Record<Field, string>
 type Errors = Partial<Record<Field, string>>
 
-const RULES: Record<Field, (v: string) => string> = {
-  name: (v) => (v.trim().length < 2 ? 'Informe seu nome.' : ''),
-  email: (v) =>
-    !v.trim() ? 'Informe seu e-mail.'
-    : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? 'Esse e-mail parece incompleto. Exemplo: nome@dominio.com'
-    : '',
-  message: (v) => (v.trim().length < 10 ? 'Escreva pelo menos 10 caracteres.' : ''),
-}
-const LABELS: Record<Field, string> = { name: 'Nome', email: 'Seu e-mail', message: 'Mensagem' }
 const FIELDS: Field[] = ['name', 'email', 'message']
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 interface Status { text: string; good?: boolean }
 
 /**
- * Com VITE_FORM_ENDPOINT definido, envia por POST JSON (veja server/index.ts).
+ * Com VITE_FORM_ENDPOINT definido, envia por POST JSON (Formspree ou server/index.ts).
  * Sem endpoint, copia a mensagem e abre o app de e-mail do visitante.
  */
 export function ContactForm({ email }: { email: string }) {
+  const { t } = useI18n()
+  const f = t.form
   const endpoint = import.meta.env.VITE_FORM_ENDPOINT
   const [values, setValues] = useState<Values>({ name: '', email: '', message: '' })
   const [errors, setErrors] = useState<Errors>({})
@@ -31,30 +26,37 @@ export function ContactForm({ email }: { email: string }) {
   const [sending, setSending] = useState(false)
   const openedAt = useRef(Date.now())
 
-  const check = (f: Field, v = values[f]) => {
-    const msg = RULES[f](v)
-    setErrors((e) => ({ ...e, [f]: msg || undefined }))
+  const labels: Record<Field, string> = { name: f.name, email: f.email, message: f.message }
+  const rule = (field: Field, v: string): string => {
+    if (field === 'name') return v.trim().length < 2 ? f.errName : ''
+    if (field === 'email') return !v.trim() ? f.errEmailEmpty : !EMAIL_RE.test(v.trim()) ? f.errEmailBad : ''
+    return v.trim().length < 10 ? f.errMessage : ''
+  }
+
+  const check = (field: Field, v = values[field]) => {
+    const msg = rule(field, v)
+    setErrors((e) => ({ ...e, [field]: msg || undefined }))
     return !msg
   }
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    const results = FIELDS.map((f) => [f, check(f)] as const)
+    const results = FIELDS.map((k) => [k, check(k)] as const)
     const firstBad = results.find(([, ok]) => !ok)
     if (firstBad) {
-      setStatus({ text: 'Corrija os campos destacados.' })
+      setStatus({ text: f.fixFields })
       document.getElementById(`f-${firstBad[0]}`)?.focus()
       return
     }
 
     // Defesa 1: campo isca preenchido = robô. Finge sucesso e não envia nada (poupa a cota do serviço).
     if (honeypot) {
-      setStatus({ text: 'Mensagem enviada. Respondo no e-mail que você informou.', good: true })
+      setStatus({ text: f.sent, good: true })
       return
     }
     // Defesa 2: ninguém preenche o formulário em menos de 3 segundos depois de abrir a página.
     if (Date.now() - openedAt.current < 3000) {
-      setStatus({ text: 'Aguarde alguns segundos e clique em enviar de novo.' })
+      setStatus({ text: f.wait })
       return
     }
 
@@ -63,14 +65,14 @@ export function ContactForm({ email }: { email: string }) {
 
     if (endpoint) {
       setSending(true)
-      setStatus({ text: 'Enviando…' })
+      setStatus({ text: f.sending })
       try {
         const r = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) })
         if (!r.ok) throw new Error(String(r.status))
-        setStatus({ text: 'Mensagem enviada. Respondo no e-mail que você informou.', good: true })
+        setStatus({ text: f.sent, good: true })
         setValues({ name: '', email: '', message: '' })
       } catch {
-        setStatus({ text: `Não foi possível enviar agora. Escreva direto para ${email}.` })
+        setStatus({ text: f.fail(email) })
       } finally {
         setSending(false)
       }
@@ -81,36 +83,41 @@ export function ContactForm({ email }: { email: string }) {
     let copied = false
     try { await navigator.clipboard.writeText(body); copied = true } catch { /* sem permissão */ }
     const a = document.createElement('a')
-    a.href = `mailto:${email}?subject=${encodeURIComponent(`Contato pelo portfólio: ${data.name}`)}&body=${encodeURIComponent(body)}`
+    a.href = `mailto:${email}?subject=${encodeURIComponent(f.subject(data.name))}&body=${encodeURIComponent(body)}`
     a.click()
-    setStatus({ text: `${copied ? 'Mensagem copiada. ' : ''}Tentei abrir seu app de e-mail. Se nada abriu, cole o texto em uma mensagem para ${email}.`, good: true })
+    setStatus({ text: `${copied ? f.fallbackCopied : ''}${f.fallbackTry(email)}`, good: true })
+  }
+
+  const onChange = (field: Field, v: string) => {
+    setValues((prev) => ({ ...prev, [field]: v }))
+    if (errors[field]) check(field, v)
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid min-w-0 gap-4">
-      {FIELDS.map((f) => (
-        <div key={f} className="grid gap-1.5">
-          <label htmlFor={`f-${f}`} className="text-[.9rem] font-medium">{LABELS[f]}</label>
-          {f === 'message' ? (
+    <form onSubmit={onSubmit} noValidate className="relative grid min-w-0 gap-4">
+      {FIELDS.map((k) => (
+        <div key={k} className="grid gap-1.5">
+          <label htmlFor={`f-${k}`} className="text-[.9rem] font-medium">{labels[k]}</label>
+          {k === 'message' ? (
             <textarea
-              id={`f-${f}`} name={f} required rows={6}
+              id={`f-${k}`} name={k} required rows={6}
               className="input min-h-36 resize-y"
-              value={values[f]} aria-invalid={!!errors[f]} aria-describedby={`e-${f}`}
-              onChange={(e) => { setValues({ ...values, [f]: e.target.value }); if (errors[f]) check(f, e.target.value) }}
-              onBlur={() => check(f)}
+              value={values[k]} aria-invalid={!!errors[k]} aria-describedby={`e-${k}`}
+              onChange={(e) => onChange(k, e.target.value)}
+              onBlur={() => check(k)}
             />
           ) : (
             <input
-              id={`f-${f}`} name={f} required
-              type={f === 'email' ? 'email' : 'text'}
-              autoComplete={f === 'email' ? 'email' : 'name'}
+              id={`f-${k}`} name={k} required
+              type={k === 'email' ? 'email' : 'text'}
+              autoComplete={k === 'email' ? 'email' : 'name'}
               className="input"
-              value={values[f]} aria-invalid={!!errors[f]} aria-describedby={`e-${f}`}
-              onChange={(e) => { setValues({ ...values, [f]: e.target.value }); if (errors[f]) check(f, e.target.value) }}
-              onBlur={() => check(f)}
+              value={values[k]} aria-invalid={!!errors[k]} aria-describedby={`e-${k}`}
+              onChange={(e) => onChange(k, e.target.value)}
+              onBlur={() => check(k)}
             />
           )}
-          <span id={`e-${f}`} className="min-h-[1.2em] text-[.85rem] text-[color:var(--danger)]">{errors[f]}</span>
+          <span id={`e-${k}`} className="min-h-[1.2em] text-[.85rem] text-[color:var(--danger)]">{errors[k]}</span>
         </div>
       ))}
 
@@ -123,7 +130,7 @@ export function ContactForm({ email }: { email: string }) {
 
       <div>
         <button type="submit" disabled={sending} className="btn btn-primary group disabled:opacity-60">
-          Enviar mensagem <ArrowUpRight size={18} aria-hidden className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          {f.send} <ArrowUpRight size={18} aria-hidden className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
         </button>
       </div>
       <p role="status" aria-live="polite" className={`min-h-6 text-[.92rem] ${status.good ? 'text-ok' : ''}`}>{status.text}</p>

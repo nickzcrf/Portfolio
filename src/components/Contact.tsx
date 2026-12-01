@@ -1,10 +1,11 @@
 import { ArrowUpRight } from 'lucide-react'
+import { useI18n } from '../i18n'
 import { ICONS } from '../lib/icons'
-import type { SiteContent } from '../types'
 import { ContactForm } from './ContactForm'
 import { CopyEmail } from './CopyEmail'
 
-export function Contact({ c }: { c: SiteContent }) {
+export function Contact() {
+  const { c, t } = useI18n()
   return (
     <section id="contato" aria-labelledby="h-contato" className="border-t border-line py-[clamp(4rem,9vw,8rem)]">
       <h2 id="h-contato" className="max-w-[14ch] font-display text-[clamp(2.6rem,8vw,6.5rem)] font-semibold leading-[.95] tracking-[-0.03em] [font-stretch:80%] [text-wrap:balance]">
@@ -24,8 +25,8 @@ export function Contact({ c }: { c: SiteContent }) {
                   {inner}<ArrowUpRight size={16} aria-hidden />
                 </a>
               ) : (
-                <span key={l.label} title="Adicione a URL em src/content.ts" className="flex cursor-not-allowed items-center justify-between border-b border-dashed border-line py-3 text-ink-2">
-                  {inner}<small>link não definido</small>
+                <span key={l.label} title={t.addUrlHint} className="flex cursor-not-allowed items-center justify-between border-b border-dashed border-line py-3 text-ink-2">
+                  {inner}<small>{t.linkUndefined}</small>
                 </span>
               )
             })}

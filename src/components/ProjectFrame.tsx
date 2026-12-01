@@ -1,9 +1,8 @@
 import { motion } from 'framer-motion'
 import { useState, type PointerEvent } from 'react'
+import { useI18n } from '../i18n'
 import type { Project } from '../types'
 import { Mockup, mockViewCount } from './Mockup'
-
-const TAB_NAMES = ['Visão geral', 'Fluxo', 'Dados']
 
 interface Props {
   project: Project
@@ -15,10 +14,11 @@ interface Props {
 
 /** Janela de preview: capturas reais (images) ou ilustração de exemplo, com holofote que segue o cursor. */
 export function ProjectFrame({ project, tabs = false, bare = false, caption = true, className = '' }: Props) {
+  const { t } = useI18n()
   const [view, setView] = useState(0)
   const real = project.images.length > 0
   const count = real ? project.images.length : mockViewCount(project.mock)
-  const names = real ? project.images.map((_, i) => `Imagem ${i + 1}`) : TAB_NAMES
+  const names = real ? project.images.map((_, i) => t.imageN(i + 1)) : t.tabs
 
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect()
@@ -31,10 +31,10 @@ export function ProjectFrame({ project, tabs = false, bare = false, caption = tr
       {tabs && count > 1 && (
         <div className="flex items-center gap-1.5 border-b border-line bg-surface px-3 py-2">
           {[0, 1, 2].map((i) => <i key={i} className="h-2 w-2 rounded-full bg-line" />)}
-          <div role="tablist" aria-label={`Telas de ${project.name}`} className="ml-3 flex flex-wrap gap-1">
+          <div role="tablist" aria-label={t.screensOf(project.name)} className="ml-3 flex flex-wrap gap-1">
             {names.slice(0, count).map((n, i) => (
               <button
-                key={n}
+                key={i}
                 type="button"
                 role="tab"
                 aria-selected={view === i}
@@ -50,7 +50,7 @@ export function ProjectFrame({ project, tabs = false, bare = false, caption = tr
       <div className="stage">
         <motion.div key={view} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="absolute inset-0">
           {real ? (
-            <img src={project.images[view]} alt={`Captura ${view + 1} de ${project.name}`} loading="lazy" className="h-full w-full object-cover" />
+            <img src={project.images[view]} alt={t.captureAlt(view + 1, project.name)} loading="lazy" className="h-full w-full object-cover" />
           ) : (
             <Mockup kind={project.mock} view={view} />
           )}
@@ -58,7 +58,7 @@ export function ProjectFrame({ project, tabs = false, bare = false, caption = tr
       </div>
       {caption && !real && (
         <p className="border-t border-line px-3 py-2 font-mono text-[.74rem] text-ink-2">
-          Ilustração de exemplo. Adicione capturas reais em <b>images</b>.
+          {t.captionPre}<b>images</b>{t.captionPost}
         </p>
       )}
     </div>

@@ -1,12 +1,13 @@
 import { ArrowUpRight } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useI18n } from '../i18n'
 import type { Project } from '../types'
 import { LinkOrOff } from './LinkOrOff'
 import { Ph } from './Ph'
 import { ProjectFrame } from './ProjectFrame'
 import { Section } from './Section'
 
-interface Props { projects: Project[]; onOpen: (p: Project) => void }
+interface Props { onOpen: (p: Project) => void }
 
 const Meta = ({ p }: { p: Project }) => (
   <p className="mono-label mb-3 flex flex-wrap gap-x-4 gap-y-1">
@@ -30,13 +31,14 @@ const Tags = ({ items }: { items: string[] }) => (
 )
 
 function Actions({ p, onOpen }: { p: Project; onOpen: (p: Project) => void }): ReactNode {
+  const { t } = useI18n()
   return (
     <div className="flex flex-wrap items-center gap-2.5">
       <button type="button" aria-haspopup="dialog" onClick={() => onOpen(p)} className="btn btn-ghost btn-sm">
-        Ver detalhes <ArrowUpRight size={16} aria-hidden />
+        {t.details} <ArrowUpRight size={16} aria-hidden />
       </button>
-      <LinkOrOff label="Demo" url={p.demo} />
-      <LinkOrOff label="Repositório" url={p.repo} />
+      <LinkOrOff label={t.demo} url={p.demo} />
+      <LinkOrOff label={t.repo} url={p.repo} />
     </div>
   )
 }
@@ -98,9 +100,11 @@ function Row({ p, onOpen }: { p: Project; onOpen: Props['onOpen'] }) {
   )
 }
 
-export function Projects({ projects, onOpen }: Props) {
+export function Projects({ onOpen }: Props) {
+  const { c, label } = useI18n()
+  const projects = c.projects
   return (
-    <Section id="projetos" title="Projetos" count={projects.length}>
+    <Section id="projetos" title={label('projetos')} count={projects.length}>
       <div className="flex flex-col gap-[clamp(4rem,8vw,7rem)]">
         {projects.map((p) =>
           p.layout === 'feature' ? <Feature key={p.id} p={p} onOpen={onOpen} />

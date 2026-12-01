@@ -1,27 +1,26 @@
 import { motion, useScroll, useReducedMotion } from 'framer-motion'
 import { useRef } from 'react'
 import { useClock } from '../hooks/useClock'
-import type { SectionDef } from '../types'
+import { useI18n } from '../i18n'
+import { LangSwitch } from './LangSwitch'
 import { ThemeButton } from './ThemeButton'
 
 interface Props {
-  name: string
-  timezone: string
-  sections: SectionDef[]
   active: string
   onToggleTheme: () => void
   onEasterEgg: () => void
 }
 
 /** Trilho lateral no desktop; barra fixa no topo em telas menores. */
-export function Rail({ name, timezone, sections, active, onToggleTheme, onEasterEgg }: Props) {
-  const time = useClock(timezone)
+export function Rail({ active, onToggleTheme, onEasterEgg }: Props) {
+  const { c, t } = useI18n()
+  const time = useClock(c.timezone)
   const { scrollYProgress } = useScroll()
   const reduce = useReducedMotion()
   const clicks = useRef({ n: 0, t: 0 })
 
   const initials =
-    name.replace(/[[\]]/g, '').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '•'
+    c.name.replace(/[[\]]/g, '').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '•'
 
   const onBrand = () => {
     scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
@@ -33,22 +32,22 @@ export function Rail({ name, timezone, sections, active, onToggleTheme, onEaster
 
   return (
     <header
-      className="sticky z-20 -mx-[max(16px,env(safe-area-inset-left,0px))] flex items-center gap-3 border-b border-line bg-bg px-[max(16px,env(safe-area-inset-left,0px))] py-2.5 xl:mx-0 xl:h-dvh xl:self-start xl:flex-col xl:items-start xl:justify-between xl:gap-8 xl:border-0 xl:bg-transparent xl:px-0 xl:py-8"
+      className="sticky z-20 -mx-[max(16px,env(safe-area-inset-left,0px))] flex items-center gap-2 border-b border-line bg-bg px-[max(16px,env(safe-area-inset-left,0px))] py-2.5 xl:mx-0 xl:h-dvh xl:self-start xl:flex-col xl:items-start xl:justify-between xl:gap-8 xl:border-0 xl:bg-transparent xl:px-0 xl:py-8"
       style={{ top: 'env(safe-area-inset-top, 0px)' }}
     >
       <button
         type="button"
         onClick={onBrand}
-        aria-label="Voltar ao topo"
-        title="Voltar ao topo"
+        aria-label={t.backToTop}
+        title={t.backToTop}
         className="grid h-10 w-10 flex-none place-items-center rounded border border-ink font-display text-[.95rem] font-bold leading-none tracking-[.02em] transition hover:bg-ink hover:text-bg active:scale-90 [font-stretch:85%]"
       >
         {initials}
       </button>
 
-      <nav aria-label="Seções" className="relative min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] xl:flex-none xl:overflow-visible xl:border-l xl:border-line">
+      <nav aria-label={t.nav} className="relative min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] xl:flex-none xl:overflow-visible xl:border-l xl:border-line">
         <ul className="flex w-max gap-1 xl:w-auto xl:flex-col xl:gap-0">
-          {sections.map((s) => (
+          {c.sections.map((s) => (
             <li key={s.id}>
               <a
                 href={`#${s.id}`}
@@ -68,8 +67,10 @@ export function Rail({ name, timezone, sections, active, onToggleTheme, onEaster
         />
       </nav>
 
+      <LangSwitch className="xl:hidden" />
       <ThemeButton onToggle={onToggleTheme} className="xl:hidden" />
-      <div className="hidden flex-col gap-1.5 text-ink-2 xl:flex">
+      <div className="hidden flex-col gap-2 text-ink-2 xl:flex">
+        <LangSwitch />
         <ThemeButton onToggle={onToggleTheme} className="-ml-2.5" />
         <span className="font-mono text-[.78rem]">{time}</span>
       </div>

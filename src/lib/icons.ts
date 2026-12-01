@@ -1,10 +1,11 @@
 import {
-  Code, Compass, Database, Github, LayoutPanelTop, Link as LinkIcon, Linkedin, Server, Wrench,
+  Code, Compass, Database, Github, Instagram, LayoutPanelTop, Link as LinkIcon, Linkedin, Server, Wrench,
   type LucideIcon,
 } from 'lucide-react'
 
 export const ICONS = {
   github: Github,
+  instagram: Instagram,
   linkedin: Linkedin,
   link: LinkIcon,
   code: Code,

@@ -1,10 +1,12 @@
-import type { Note } from '../types'
+import { useI18n } from '../i18n'
 import { Ph } from './Ph'
 import { Section } from './Section'
 
-export function Notes({ notes }: { notes: Note[] }) {
+export function Notes() {
+  const { c, label } = useI18n()
+  const notes = c.notes
   return (
-    <Section id="notas" title="Notas" count={notes.length}>
+    <Section id="notas" title={label('notas')} count={notes.length}>
       <div className="flex flex-col">
         {notes.map((n, i) => (
           <article key={i} className={`grid gap-x-8 gap-y-1.5 border-t border-line py-5 lg:grid-cols-[11rem_1fr] ${i === notes.length - 1 ? 'border-b' : ''}`}>
